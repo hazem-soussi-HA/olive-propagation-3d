@@ -7,7 +7,7 @@ import en from './en.js';
 
 export const LANGS = ['ar', 'fr', 'en'];
 export const DICTS = { ar, fr, en };
-export const LANG_KEY = 'olive-guide-lang';
+export const LANG_KEY = 'ardi.lang';
 
 let current = readStoredLang();
 
@@ -47,6 +47,13 @@ export function tArray(path) {
   return Array.isArray(value) ? value : [];
 }
 
+/** Localized value helper: pick({ar,fr,en}) */
+export function pick(value) {
+  if (value == null) return '';
+  if (typeof value === 'string') return value;
+  return value[current] ?? value.ar ?? '';
+}
+
 export function formatNumber(value, options = {}) {
   const locale = current === 'ar' ? 'ar-TN-u-nu-latn' : current === 'fr' ? 'fr-TN' : 'en-TN';
   try {
@@ -56,9 +63,9 @@ export function formatNumber(value, options = {}) {
   }
 }
 
-export function formatWeek(value) {
-  const rounded = Math.round(value);
-  return t('guide.week', { n: formatNumber(rounded) });
+export function formatMonth(monthIndex) {
+  const list = t('common.monthsList');
+  return Array.isArray(list) ? list[monthIndex] || '' : '';
 }
 
 export function applyMeta() {
@@ -104,16 +111,16 @@ export function applyStaticTranslations(root = document) {
   });
 }
 
-export function setLang(lang) {
-  if (!LANGS.includes(lang) || lang === current) {
-    if (lang === current) applyMeta();
-    return;
-  }
+export function setLang(lang, { silent = false } = {}) {
+  if (!LANGS.includes(lang)) return;
+  const changed = lang !== current;
   current = lang;
   try { localStorage.setItem(LANG_KEY, lang); } catch { /* ignore */ }
   applyMeta();
   applyStaticTranslations();
-  document.dispatchEvent(new CustomEvent('langchange', { detail: { lang } }));
+  if (changed && !silent) {
+    document.dispatchEvent(new CustomEvent('langchange', { detail: { lang } }));
+  }
 }
 
 export function initI18n() {
