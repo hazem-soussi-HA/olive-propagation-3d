@@ -102,6 +102,7 @@ You can also run the workflow manually from the **Actions** tab.
 │   ├── v1-base-simulation.html   # earlier 3D-only draft
 │   └── v2-recording-source.html  # source export before final fixes
 ├── .github/workflows/deploy.yml  # GitHub Pages CI/CD
+├── LINKEDIN_POST.md              # recording + caption kit
 ├── LICENSE
 └── README.md
 ```
