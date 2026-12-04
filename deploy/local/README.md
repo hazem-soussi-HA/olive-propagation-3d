@@ -26,7 +26,7 @@ The script is idempotent: it reuses the existing certificate and reloads nginx.
 - **TLS:** TLS 1.2 + 1.3, ECDHE + AES-GCM / ChaCha20, HTTP/2
 - **headers:** `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
   `Permissions-Policy`, `COOP`, `CORP`, and a CSP that allows only this origin
-  plus `cdn.jsdelivr.net` (Three.js and mp4-muxer)
+  (Three.js and mp4-muxer are vendored under `vendor/`, so no external origin is needed)
 - **routes:** `archive/`, dotfiles, `README.md`, `*.yml`, `*.json`, `*.sh` return 404;
   only `GET`/`HEAD` are accepted
 - **index.html:** `Cache-Control: no-cache`, so edits appear on refresh

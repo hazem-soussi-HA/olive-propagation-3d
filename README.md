@@ -65,11 +65,11 @@ WebM files can be converted to MP4 with any standard converter if needed.
 
 ## Tech stack
 
-- [Three.js](https://threejs.org/) `r160` — WebGL scene, shadows, `OrbitControls`
-- [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) `5.1.5` — MP4 container
+- [Three.js](https://threejs.org/) `r160` — WebGL scene, shadows, `OrbitControls` (vendored)
+- [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) `5.1.5` — MP4 container (vendored)
 - **WebCodecs** `VideoEncoder` / `VideoFrame` — frame-accurate H.264 encoding
 - **MediaRecorder** + `canvas.captureStream()` — real-time fallback
-- Plain HTML / CSS / ES modules — no build step
+- Plain HTML / CSS / ES modules — no build step, **no runtime CDN**
 - **GitHub Actions** → **GitHub Pages** for deployment
 
 ## Run locally
@@ -81,7 +81,8 @@ python3 -m http.server 8080
 # open http://localhost:8080
 ```
 
-A local server is required because the page uses ES modules and CDN imports.
+A local server is required because the page uses ES modules. All libraries are
+vendored under `vendor/`, so the simulation works fully offline.
 
 ### Secure local server (nginx + HTTPS)
 
@@ -111,7 +112,8 @@ You can also run the workflow manually from the **Actions** tab.
 
 ```
 .
-├── index.html                    # the complete simulation (single file)
+├── index.html                    # the complete simulation (UI + engine)
+├── vendor/                       # Three.js + mp4-muxer (pinned, offline)
 ├── archive/
 │   ├── v1-base-simulation.html   # earlier 3D-only draft
 │   └── v2-recording-source.html  # source export before final fixes

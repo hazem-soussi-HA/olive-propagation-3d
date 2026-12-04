@@ -309,8 +309,8 @@
 <script type="importmap">
 {
   "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    "three": "./vendor/three/three.module.js",
+    "three/addons/": "./vendor/three/addons/"
   }
 }
 </script>
@@ -1093,7 +1093,7 @@ async function recordWithWebCodecs(w, h, fps, totalFrames, introDur, mainDur, ou
   recProgressStatus.textContent = 'تحميل مكتبة الترميز...';
 
   const { Muxer, ArrayBufferTarget } = await import(
-    'https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.5/+esm'
+    './vendor/mp4-muxer/mp4-muxer.js'
   );
 
   const muxer = new Muxer({
