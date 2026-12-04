@@ -1,64 +1,96 @@
-# LinkedIn Sharing Kit
+# LinkedIn sharing kit — The Tunisian Olive Guide
 
-Everything you need to publish the demo professionally.
+A short, client-facing guide to publishing the project without turning it into a
+software demo. The tone is agricultural, practical, and honest.
 
-## 1. Record the video
+## 1. Prepare the post
 
-1. Open the live demo: **https://hazem-soussi-HA.github.io/olive-propagation-3d/**
-2. Click **Record MP4** in the bottom bar.
-3. Choose a format:
-   - `1080 × 1080` — best for the LinkedIn feed (square, mobile-first)
-   - `1920 × 1080` — best for YouTube or a LinkedIn article
-   - `1080 × 1920` — Reels / Stories
-4. Pick `1.5×` for a compact ~28-second clip.
-5. Press **بدء التسجيل** and wait for the automatic download.
-6. Upload the MP4 as a **native LinkedIn video** (not a link) for maximum reach.
+1. Open the live guide: **https://hazem-soussi-HA.github.io/olive-propagation-3d/**
+2. Choose the language you want to feature (Arabic is the default).
+3. Click **إنشاء فيديو / Créer une vidéo / Create a video**.
+4. Pick a format:
+   - `1080 × 1080` — best for the LinkedIn feed.
+   - `1920 × 1080` — best for YouTube or a LinkedIn article.
+   - `1080 × 1920` — Reels or Stories.
+5. Pick the balanced pace (~28 seconds).
+6. Press **ابدأ الإنشاء** and wait for the automatic download.
+7. Upload the video as a **native LinkedIn video** (not a link) for the best reach.
+8. Add the live link in the post body or the first comment.
 
 ## 2. Suggested caption — English
 
-> 🌿 **From one branch to a living tree — in 3D.**
+> 🌿 **The Tunisian olive, from one cutting to a young tree.**
 >
-> I built an interactive simulation of olive propagation by cuttings: seven agronomic
-> phases, a scrubbable timeline, and a real-time 3D scene built with Three.js.
+> I built a practical, trilingual field guide for Tunisian olive growers:
+> seven clear stages, six local varieties, a month-by-month work calendar, and
+> honest field advice for common problems.
 >
-> The part I enjoyed most was the engineering behind the export: the page renders the
-> animation frame-by-frame with **WebCodecs** and muxes a true **H.264 MP4** in the
-> browser — no server, no editing software.
+> The interactive scene lets you follow the cutting from preparation to rooting,
+> acclimatisation, and planting. You can also create a short video directly from
+> the guide — with the author signature kept visible.
 >
-> 🔗 Live demo: https://hazem-soussi-HA.github.io/olive-propagation-3d/
-> 💻 Source: https://github.com/hazem-soussi-HA/olive-propagation-3d
+> The guide is available in **Arabic, French, and English**:
+> 🔗 https://hazem-soussi-HA.github.io/olive-propagation-3d/
 >
-> Built with Three.js, WebCodecs, mp4-muxer, and GitHub Actions.
-> Educational visualization — real propagation success depends on cultivar, climate,
-> and technique (typically 60–90%).
+> It is an educational resource. It does not replace an agronomist or the
+> agricultural extension services; results depend on soil, climate, variety, and
+> water.
 >
-> © Hazem Soussi — Ethical Computer Science Engineer
+> © Hazem Soussi — Computer Science Engineer
 
 ## 3. نسخة عربية
 
-> 🌿 **من فرع واحد إلى شجرة حيّة — بتقنية ثلاثية الأبعاد.**
+> 🌿 **الزيتونة التونسية، من العقل إلى الشتلة.**
 >
-> بنيتُ محاكاة تفاعلية لإكثار الزيتون بالافتسال: سبع مراحل زراعية، خط زمني قابل
-> للتمرير، ومشهد ثلاثي الأبعاد يُبنى لحظيًا باستخدام Three.js.
+> أطلقت دليلًا ميدانيًا بثلاث لغات للفلاح التونسي: سبع مراحل واضحة، ستة أصناف
+> محلية، رزنامة أشغال شهرية، ونصائح عملية للمشاكل الشائعة في الحقل.
 >
-> الجزء الهندسي الأكثر متعة كان التصدير: الصفحة تُنتج فيديو **MP4 (H.264)** حقيقيًا
-> داخل المتصفح عبر **WebCodecs** و **mp4-muxer** — دون خادم أو برامج مونتاج.
+> المشهد التفاعلي يرافقك من إعداد العقل إلى التجذير والأقلمة والغرس، ويمكنك
+> إنشاء فيديو قصير من الدليل مباشرة، مع بقاء توقيع المؤلف ظاهرًا.
 >
-> 🔗 التجربة: https://hazem-soussi-HA.github.io/olive-propagation-3d/
-> 💻 الكود: https://github.com/hazem-soussi-HA/olive-propagation-3d
+> الدليل متوفر بالعربية والفرنسية والإنجليزية:
+> 🔗 https://hazem-soussi-HA.github.io/olive-propagation-3d/
 >
-> © حازم سوسي — مهندس علوم حاسوب ملتزم بأخلاقيات المهنة
+> المحتوى تعليمي وإرشادي، ولا يعوّض استشارة مهندس زراعي أو مصالح الإرشاد
+> الفلاحي. النتائج تختلف حسب التربة والمناخ والصنف وتوفر الماء.
+>
+> © حازم السوسي — مهندس إعلامية
 
-## 4. Hashtags
+## 4. Version française
 
+> 🌿 **L'olivier tunisien, de la bouture au jeune plant.**
+>
+> J'ai conçu un guide de terrain trilingue pour les oléiculteurs tunisiens :
+> sept étapes claires, six variétés locales, un calendrier des travaux mois par
+> mois, et des conseils pratiques pour les problèmes courants.
+>
+> La scène interactive accompagne la bouture de la préparation à l'enracinement,
+> puis à l'acclimatation et à la plantation. Vous pouvez aussi créer une courte
+> vidéo directement depuis le guide, avec la signature de l'auteur visible.
+>
+> Le guide est disponible en **arabe, français et anglais** :
+> 🔗 https://hazem-soussi-HA.github.io/olive-propagation-3d/
+>
+> Ce contenu est éducatif. Il ne remplace pas un agronome ou les services de
+> vulgarisation agricole ; les résultats dépendent du sol, du climat, de la
+> variété et de l'eau disponible.
+>
+> © Hazem Soussi — Ingénieur en informatique
+
+## 5. Hashtags
+
+```text
+#OliveTree #Tunisia #TunisianOlive #OliveOil #Oleiculture
+#Agriculture #SustainableFarming #Farmers #AgriTech #HazemSoussi
 ```
-#OliveTree #Agriculture #AgriTech #ThreeJS #WebGL #WebCodecs
-#ComputerScience #Simulation #OpenSource #GitHubPages #HazemSoussi
-```
 
-## 5. Ethics checklist
+## 6. Publishing checklist
 
-- Keep the `© Hazem Soussi` watermark and closing card visible in the export.
-- Present the simulation as **educational**, not as agronomic or yield advice.
-- Do not edit the video to imply real-world results that were not measured.
-- Credit the open-source libraries used: Three.js and mp4-muxer (both MIT).
+- Keep the `© Hazem Soussi` signature visible in the video and on the page.
+- Describe the guide as **educational**, not as a guarantee of yield or rooting
+  success.
+- Do not edit the video to imply measured results that were not measured.
+- Keep the photo credits and CC BY-SA licences intact.
+- Credit the open-source tools in the repository README, not in the client-facing
+  caption.
+- Reply to agronomy questions with the same caution: local conditions matter.
