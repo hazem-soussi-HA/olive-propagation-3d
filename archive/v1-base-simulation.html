@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>محاكاة ثلاثية الأبعاد — إكثار الزيتون بالافتسال</title>
+<style>
+  :root{
+    --bg:#0b1220; --panel:#0f1a2b; --line:#1e2d44;
+    --txt:#dbe6f5; --mut:#8ba0bd; --acc:#6ee7a8; --acc2:#5aa9ff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;
+    font-family:"Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;
+    background:var(--bg);color:var(--txt)}
+  body{direction:rtl}
+
+  #app{
+    display:grid;
+    grid-template-columns:380px 1fr;
+    grid-template-rows:1fr 122px;
+    height:100vh;height:100dvh;
+  }
+
+  /* ============ المشهد ============ */
+  #stage{
+    grid-column:2;grid-row:1;position:relative;overflow:hidden;
+    background:radial-gradient(circle at 50% 28%, #182a44 0%, #0a1120 72%);
+  }
+  #stage canvas{display:block;width:100%;height:100%}
+  #hint{
+    position:absolute;inset-inline-start:14px;bottom:12px;
+    font-size:11.5px;color:#5f7794;pointer-events:none;letter-spacing:.3px;
+  }
+
+  /* ============ اللوحة الجانبية ============ */
+  #panel{
+    grid-column:1;grid-row:1/3;
+    background:var(--panel);border-inline-start:1px solid var(--line);
+    overflow-y:auto;padding:18px 16px 26px;
+  }
+  #panel::-webkit-scrollbar{width:8px}
+  #panel::-webkit-scrollbar-thumb{background:#22314a;border-radius:8px}
+
+  #panel h1{font-size:16px;margin:0 0 4px;font-weight:700;letter-spacing:.2px}
+  #panel .sub{font-size:11.5px;color:var(--mut);margin:0 0 16px;line-height:1.7}
+  .rule{height:1px;background:var(--line);margin:14px 0}
+
+  .phase{
+    display:block;width:100%;text-align:right;cursor:pointer;
+    background:#111d30;border:1px solid var(--line);border-radius:12px;
+    padding:11px 12px;margin-bottom:9px;color:inherit;font-family:inherit;
+    transition:.22s border-color,.22s background,.22s transform;
+    position:relative;overflow:hidden;
+  }
+  .phase:hover{background:#15243a;border-color:#2b405e;transform:translateX(-2px)}
+  .phase .num{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:20px;height:20px;border-radius:50%;background:#1b2b42;
+    font-size:11px;font-weight:700;color:var(--mut);margin-inline-end:7px;
+    vertical-align:middle;transition:.22s;
+  }
+  .phase .t{font-size:13px;font-weight:700;vertical-align:middle}
+  .phase .w{
+    float:left;font-size:10px;color:#63799a;background:#0c1626;
+    border:1px solid var(--line);border-radius:20px;padding:2px 8px;
+    margin-top:2px;
+  }
+  .phase .d{
+    font-size:11.5px;color:var(--mut);line-height:1.75;margin:8px 0 0;
+    max-height:0;opacity:0;overflow:hidden;transition:.3s;
+  }
+  .phase.active{
+    background:linear-gradient(180deg,#14342b,#112237);
+    border-color:var(--acc);box-shadow:0 0 0 1px rgba(110,231,168,.25),0 6px 22px -12px #6ee7a8;
+  }
+  .phase.active .num{background:var(--acc);color:#06231a}
+  .phase.active .t{color:var(--acc)}
+  .phase.active .d{max-height:120px;opacity:1}
+  .phase.done .num{background:#1e3a2c;color:var(--acc)}
+
+  /* ============ شريط التحكم ============ */
+  #controls{
+    grid-column:2;grid-row:2;background:var(--panel);
+    border-top:1px solid var(--line);padding:12px 20px;
+    display:flex;flex-direction:column;gap:10px;justify-content:center;
+  }
+  .row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+
+  button{
+    font-family:inherit;cursor:pointer;border-radius:9px;
+    border:1px solid var(--line);background:#152238;color:var(--txt);
+    font-size:12px;padding:7px 12px;transition:.18s;
+  }
+  button:hover{background:#1c2d47;border-color:#2f4a6b}
+  button:active{transform:scale(.96)}
+
+  #play{
+    width:44px;height:38px;font-size:15px;display:grid;place-items:center;
+    background:linear-gradient(180deg,#1d5c45,#14402f);border-color:#2b7a5b;color:#8ff0c2;
+  }
+  #play:hover{background:linear-gradient(180deg,#24704f,#174a36)}
+  #orbit.on{background:#123049;border-color:var(--acc2);color:#9ccdff}
+
+  .speed{display:flex;gap:4px;background:#0c1626;padding:3px;border-radius:10px;border:1px solid var(--line)}
+  .speed button{border:none;background:transparent;padding:5px 9px;font-size:11px;color:var(--mut);border-radius:7px}
+  .speed button.on{background:#1e3a57;color:#9ccdff}
+
+  #week{
+    margin-inline-start:auto;font-size:12px;font-weight:700;color:var(--acc);
+    background:#0d2a1f;border:1px solid #1f5c42;border-radius:20px;
+    padding:6px 14px;min-width:118px;text-align:center;
+    font-variant-numeric:tabular-nums;
+  }
+
+  #slider{
+    -webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:6px;
+    background:linear-gradient(90deg,var(--acc) 0%,var(--acc) var(--p,0%),#1b2941 var(--p,0%),#1b2941 100%);
+    outline:none;cursor:pointer;
+  }
+  #slider::-webkit-slider-thumb{
+    -webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+    background:#eafff5;border:3px solid var(--acc);cursor:grab;
+    box-shadow:0 0 12px rgba(110,231,168,.7);
+  }
+  #slider::-moz-range-thumb{
+    width:16px;height:16px;border-radius:50%;background:#eafff5;
+    border:3px solid var(--acc);cursor:grab;
+  }
+
+  @media (max-width:900px){
+    #app{grid-template-columns:1fr;grid-template-rows:1fr 250px 130px}
+    #stage{grid-column:1;grid-row:1}
+    #panel{grid-column:1;grid-row:2;border-inline-start:none;border-top:1px solid var(--line)}
+    #controls{grid-column:1;grid-row:3}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <aside id="panel">
+    <h1>محاكاة إكثار الزيتون بالافتسال</h1>
+    <p class="sub">
+      نظام هايبرتكست تفاعلي يربط بين المراحل النصية والمشهد ثلاثي الأبعاد.
+      اضغط على أي مرحلة للانتقال إليها داخل الزمن.
+    </p>
+    <div class="rule"></div>
+    <div id="phases"></div>
+  </aside>
+
+  <div id="stage">
+    <div id="hint">اسحب بالماوس للتدوير · عجلة الماوس للتقريب · مسافة = تشغيل/إيقاف</div>
+  </div>
+
+  <div id="controls">
+    <div class="row">
+      <button id="play" title="تشغيل / إيقاف">▶</button>
+      <button id="reset" title="إعادة من البداية">⟲</button>
+
+      <div class="speed" id="speed">
+        <button data-s="0.5">0.5×</button>
+        <button data-s="1" class="on">1×</button>
+        <button data-s="2">2×</button>
+        <button data-s="4">4×</button>
+      </div>
+
+      <button id="orbit" title="دوران تلقائي للكاميرا">دوران</button>
+      <div id="week">الأسبوع 0</div>
+    </div>
+    <input id="slider" type="range" min="0" max="1000" value="0" step="1">
+  </div>
+
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ============================================================
+   1) بيانات المراحل — ربط النص بالمشهد
+   ============================================================ */
+const PHASES = [
+  { name:'اختيار الفرع', weeks:'الأسبوع 0', s:0.00, e:0.14,
+    desc:'نختار فرعًا شبه خشبي سليم بعمر أقل من سنة من شجرة أم قوية ومثمرة.' },
+
+  { name:'إعداد العقل', weeks:'الأسبوع 0', s:0.14, e:0.28,
+    desc:'قطع بطول 12–15 سم، قطع مائل في القاعدة لزيادة مساحة الامتصاص، وإزالة الأوراق السفلية مع إبقاء 2–3 أوراق.' },
+
+  { name:'معاملة IBA', weeks:'الأسبوع 0', s:0.28, e:0.40,
+    desc:'غمر القاعدة في محلول إندول حمض البيوتريك (IBA) لمدة 5–10 ثوانٍ لتحفيز تكوين الجذور.' },
+
+  { name:'الزراعة', weeks:'الأسبوع 0', s:0.40, e:0.52,
+    desc:'غرس العقل في وسط خفيف معقّم (بيرلايت / بيتموس) مع رطوبة عالية وتهوية جيدة.' },
+
+  { name:'التجذير المسرّع', weeks:'الأسابيع 1–6', s:0.52, e:0.78,
+    desc:'تكوّن الكالوس ثم تفرّع الجذور. نسبة النجاح 60–90% حسب الصنف. تسريع الزمن ×100.' },
+
+  { name:'الأقلمة', weeks:'الأسابيع 6–7', s:0.78, e:0.90,
+    desc:'تقليل الرطوبة تدريجيًا وتعريض الشتلة للضوء ليتصلّب النمو.' },
+
+  { name:'الشتلة الجاهزة', weeks:'الأسبوع 8', s:0.90, e:1.00,
+    desc:'شتلة مطابقة وراثيًا للشجرة الأم، جاهزة للنقل إلى الحقل.' },
+];
+
+/* ============================================================
+   2) بناء لوحة المراحل (هايبرتكست)
+   ============================================================ */
+const phasesEl = document.getElementById('phases');
+const cards = [];
+
+PHASES.forEach((p, i) => {
+  const b = document.createElement('button');
+  b.className = 'phase';
+  b.innerHTML = `
+    <span class="num">${i + 1}</span>
+    <span class="w">${p.weeks}</span>
+    <span class="t">${p.name}</span>
+    <p class="d">${p.desc}</p>`;
+  b.addEventListener('click', () => {
+    state.t = p.s + 0.0005;
+    state.playing = true;
+    syncPlayBtn();
+    updateScene(state.t);
+    updateHUD(state.t, true);
+  });
+  phasesEl.appendChild(b);
+  cards.push(b);
+});
+
+/* ============================================================
+   3) المشهد ثلاثي الأبعاد
+   ============================================================ */
+const stage = document.getElementById('stage');
+
+const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(stage.clientWidth, stage.clientHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+
+const camera = new THREE.PerspectiveCamera(40, stage.clientWidth / stage.clientHeight, 0.1, 200);
+camera.position.set(2.6, 3.6, 9.6);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.95, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.minDistance = 4;
+controls.maxDistance = 24;
+controls.maxPolarAngle = Math.PI * 0.52;
+controls.autoRotateSpeed = 0.9;
+controls.update();
+
+/* ---------- الإضاءة ---------- */
+scene.add(new THREE.HemisphereLight(0xd9e9ff, 0x2a3320, 1.15));
+
+const key = new THREE.DirectionalLight(0xffffff, 2.3);
+key.position.set(5.5, 10, 6);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+key.shadow.camera.near = 1;
+key.shadow.camera.far = 34;
+key.shadow.camera.left = -9;
+key.shadow.camera.right = 9;
+key.shadow.camera.top = 11;
+key.shadow.camera.bottom = -6;
+key.shadow.bias = -0.0006;
+scene.add(key);
+
+const rim = new THREE.DirectionalLight(0x7cc4ff, 1.0);
+rim.position.set(-7, 5, -7);
+scene.add(rim);
+
+/* ---------- الأرضية ---------- */
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(16, 64),
+  new THREE.MeshStandardMaterial({ color:0x101c2b, roughness:0.95, metalness:0.0 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const grid = new THREE.GridHelper(28, 28, 0x27415f, 0x18293d);
+grid.position.y = 0.004;
+grid.material.transparent = true;
+grid.material.opacity = 0.55;
+scene.add(grid);
+
+/* ---------- الأصيص ---------- */
+const POT_TOP = 2.4;
+
+const potMat = new THREE.MeshStandardMaterial({
+  color:0xe9edf2, roughness:0.38, metalness:0.06, side:THREE.DoubleSide
+});
+
+const potGeo = new THREE.CylinderGeometry(1.15, 0.95, POT_TOP, 48, 1, true);
+potGeo.translate(0, POT_TOP / 2, 0);
+const pot = new THREE.Mesh(potGeo, potMat);
+pot.castShadow = true;
+pot.receiveShadow = true;
+scene.add(pot);
+
+const rimMesh = new THREE.Mesh(
+  new THREE.TorusGeometry(1.15, 0.045, 12, 56),
+  new THREE.MeshStandardMaterial({ color:0xf4f8fc, roughness:0.3 })
+);
+rimMesh.rotation.x = -Math.PI / 2;
+rimMesh.position.y = POT_TOP;
+rimMesh.castShadow = true;
+scene.add(rimMesh);
+
+const potBottom = new THREE.Mesh(
+  new THREE.CircleGeometry(0.95, 48),
+  new THREE.MeshStandardMaterial({ color:0xc9d3de, roughness:0.7 })
+);
+potBottom.rotation.x = -Math.PI / 2;
+potBottom.position.y = 0.02;
+scene.add(potBottom);
+
+/* ---------- وسط الزرع (شبه شفاف لرؤية الجذور) ---------- */
+const subGeo = new THREE.CylinderGeometry(1.08, 0.9, 2.15, 40);
+subGeo.translate(0, 0.05 + 2.15 / 2, 0);
+const substrate = new THREE.Mesh(subGeo, new THREE.MeshStandardMaterial({
+  color:0xd8cebc, roughness:1.0, metalness:0,
+  transparent:true, opacity:0.40, depthWrite:false
+}));
+substrate.renderOrder = 3;
+scene.add(substrate);
+
+/* ---------- العقلية ---------- */
+const CUT_H = 1.9;
+const CUT_BASE_START = 3.30;
+const CUT_BASE_REST  = 1.35;
+
+const cutGeo = new THREE.CylinderGeometry(0.070, 0.095, CUT_H, 16);
+cutGeo.translate(0, CUT_H / 2, 0);
+const cutting = new THREE.Mesh(cutGeo, new THREE.MeshStandardMaterial({
+  color:0x7d6b4e, roughness:0.88, metalness:0.0
+}));
+cutting.castShadow = true;
+cutting.position.y = CUT_BASE_REST;
+scene.add(cutting);
+
+/* ---------- حلقة هرمون IBA ---------- */
+const hormoneRing = new THREE.Mesh(
+  new THREE.TorusGeometry(0.17, 0.028, 10, 40),
+  new THREE.MeshBasicMaterial({ color:0x63f2c0, transparent:true, opacity:0 })
+);
+hormoneRing.rotation.x = -Math.PI / 2;
+scene.add(hormoneRing);
+
+const hormoneLight = new THREE.PointLight(0x63f2c0, 0, 3.5);
+scene.add(hormoneLight);
+
+/* ---------- الكالوس ---------- */
+const callus = new THREE.Mesh(
+  new THREE.SphereGeometry(0.135, 16, 12),
+  new THREE.MeshStandardMaterial({ color:0xe8d9b5, roughness:0.85 })
+);
+callus.scale.setScalar(0.001);
+callus.castShadow = true;
+scene.add(callus);
+
+/* ---------- الجذور ---------- */
+const rootGroup = new THREE.Group();
+scene.add(rootGroup);
+
+const rootMat = new THREE.MeshStandardMaterial({ color:0xf0e6cf, roughness:0.9 });
+const DOWN = new THREE.Vector3(0, -1, 0);
+const rootMeshes = [];
+
+function addRoot(origin, dir, len, rad, delay, dur) {
+  const g = new THREE.CylinderGeometry(rad * 0.35, rad, len, 6, 1);
+  g.translate(0, -len / 2, 0);          // الأصل عند نقطة الالتصاق
+  const m = new THREE.Mesh(g, rootMat);
+  m.position.copy(origin);
+  m.quaternion.setFromUnitVectors(DOWN, dir.clone().normalize());
+  m.scale.y = 0.0001;
+  m.userData = { delay, dur };
+  rootGroup.add(m);
+  rootMeshes.push(m);
+  return m;
+}
+
+const ROOT_N = 15;
+for (let i = 0; i < ROOT_N; i++) {
+  const ang  = (i / ROOT_N) * Math.PI * 2 + Math.random() * 0.45;
+  const tilt = 0.35 + Math.random() * 0.75;          // زاوية عن العمودي
+  let   len  = 0.60 + Math.random() * 0.60;
+  const rad  = 0.020 + Math.random() * 0.017;
+
+  // لا تخرج الجذور عن محيط الأصيص
+  const maxReach = 0.82;
+  const reach = len * Math.sin(tilt);
+  if (reach > maxReach) len *= maxReach / reach;
+
+  const dir = new THREE.Vector3(
+    Math.cos(ang) * Math.sin(tilt),
+    -Math.cos(tilt),
+    Math.sin(ang) * Math.sin(tilt)
+  ).normalize();
+
+  const delay = (i / ROOT_N) * 0.55;
+  const dur   = 0.42;
+  addRoot(new THREE.Vector3(0, -0.02, 0), dir, len, rad, delay, dur);
+
+  // جذور ثانوية متفرعة
+  if (i % 2 === 0) {
+    const frac = 0.55 + Math.random() * 0.2;
+    const start = dir.clone().multiplyScalar(len * frac);
+    const axis = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+    const cdir = dir.clone().applyAxisAngle(axis, 0.55 + Math.random() * 0.4).normalize();
+    addRoot(start, cdir, len * (0.4 + Math.random() * 0.25), rad * 0.6,
+            Math.min(0.98, delay + 0.14), 0.32);
+  }
+}
+
+/* ---------- الأوراق ---------- */
+const leavesGroup = new THREE.Group();
+scene.add(leavesGroup);
+
+const leafGeo = new THREE.CircleGeometry(0.085, 10);
+leafGeo.scale(1, 2.6, 1);                          // شكل بيضاوي مستطيل كأوراق الزيتون
+const leafMat = new THREE.MeshStandardMaterial({
+  color:0x5f8f3e, roughness:0.72, metalness:0.0, side:THREE.DoubleSide
+});
+
+const leaves = [];
+const LEAF_N = 13;
+
+for (let i = 0; i < LEAF_N; i++) {
+  const pivot = new THREE.Group();
+  const yFrac = 0.52 + (i / (LEAF_N - 1)) * 0.46;   // الثلث العلوي من العقلية
+  pivot.position.y = CUT_H * yFrac;
+  pivot.rotation.y = i * 2.39996 + Math.random() * 0.5;
+  leavesGroup.add(pivot);
+
+  const leaf = new THREE.Mesh(leafGeo, leafMat);
+  leaf.position.x = 0.075;
+  leaf.rotation.set(-Math.PI / 2 + 0.45 + Math.random() * 0.2,
+                    0,
+                    -Math.PI / 2 + 0.30 + Math.random() * 0.25);
+  leaf.scale.setScalar(0.0001);
+  leaf.castShadow = true;
+  pivot.add(leaf);
+
+  // الموجة الأولى: 3 أوراق تبقى على العقلية | الموجة الثانية: نمو خضري لاحق
+  const t0 = i < 3 ? (0.16 + i * 0.022) : (0.735 + (i - 3) * 0.0145);
+  leaves.push({ mesh: leaf, t0, dur: 0.11 });
+}
+
+/* ============================================================
+   4) محرك الزمن
+   ============================================================ */
+const state = { t: 0, playing: true, speed: 1 };
+const DURATION = 34;      // ثوانٍ للمحاكاة الكاملة عند سرعة 1×
+
+const clamp01 = v => Math.min(1, Math.max(0, v));
+const smooth = (a, b, x) => { const k = clamp01((x - a) / (b - a)); return k * k * (3 - 2 * k); };
+
+function weekAt(t) {
+  if (t < 0.52) return 0;
+  if (t < 0.78) return THREE.MathUtils.mapLinear(t, 0.52, 0.78, 1, 6);
+  if (t < 0.90) return THREE.MathUtils.mapLinear(t, 0.78, 0.90, 6, 7);
+  return THREE.MathUtils.mapLinear(t, 0.90, 1.00, 7, 8);
+}
+
+/* ---------- تحديث المشهد عند الزمن t ---------- */
+function updateScene(t) {
+  const now = performance.now();
+
+  /* موقع قاعدة العقلية: تنزل داخل الأصيص في مرحلة الزراعة */
+  const descend = smooth(0.40, 0.52, t);
+  const baseY = THREE.MathUtils.lerp(CUT_BASE_START, CUT_BASE_REST, descend);
+
+  /* نمو العقلية في البداية */
+  const grow = smooth(0.02, 0.20, t);
+  cutting.position.y = baseY;
+  cutting.scale.y = Math.max(0.0001, grow);
+  cutting.visible = grow > 0.001;
+
+  /* حلقة الهرمون */
+  const h = smooth(0.28, 0.31, t) * (1 - smooth(0.37, 0.40, t));
+  hormoneRing.visible = h > 0.01;
+  hormoneRing.position.y = baseY + 0.02;
+  hormoneRing.material.opacity = h;
+  hormoneRing.scale.setScalar(0.85 + 0.35 * Math.sin(now * 0.006));
+  hormoneLight.position.set(0, baseY + 0.1, 0);
+  hormoneLight.intensity = h * 4.0;
+
+  /* الكالوس */
+  const c = smooth(0.53, 0.605, t);
+  callus.visible = c > 0.001;
+  callus.position.y = baseY;
+  callus.scale.setScalar(Math.max(0.0001, c));
+
+  /* الجذور */
+  rootGroup.position.y = baseY;
+  const rp = clamp01((t - 0.52) / (0.78 - 0.52));
+  for (const r of rootMeshes) {
+    const k = clamp01((rp - r.userData.delay) / r.userData.dur);
+    r.scale.y = Math.max(0.0001, k);
+    r.visible = k > 0.001;
+  }
+
+  /* الأوراق */
+  leavesGroup.position.y = baseY;
+  for (const L of leaves) {
+    const k = clamp01((t - L.t0) / L.dur);
+    const e = k * k * (3 - 2 * k);
+    L.mesh.scale.setScalar(Math.max(0.0001, e));
+    L.mesh.visible = e > 0.001;
+  }
+}
+
+/* ---------- تحديث واجهة المستخدم ---------- */
+let lastActive = -1;
+function updateHUD(t, force) {
+  const w = weekAt(t);
+  weekEl.textContent = `الأسبوع ${w < 0.05 ? '0' : w.toFixed(1)}`;
+
+  let idx = PHASES.findIndex(p => t >= p.s && t < p.e);
+  if (idx === -1) idx = PHASES.length - 1;
+
+  if (idx !== lastActive || force) {
+    cards.forEach((c, i) => {
+      c.classList.toggle('active', i === idx);
+      c.classList.toggle('done', i < idx);
+    });
+    if (lastActive !== idx) cards[idx].scrollIntoView({ block:'nearest', behavior:'smooth' });
+    lastActive = idx;
+  }
+
+  const pct = t * 100;
+  sliderEl.style.setProperty('--p', pct + '%');
+  if (!scrubbing) sliderEl.value = Math.round(t * 1000);
+}
+
+/* ============================================================
+   5) واجهة التحكم
+   ============================================================ */
+const weekEl   = document.getElementById('week');
+const sliderEl = document.getElementById('slider');
+const playBtn  = document.getElementById('play');
+const resetBtn = document.getElementById('reset');
+const orbitBtn = document.getElementById('orbit');
+const speedBox = document.getElementById('speed');
+
+let scrubbing = false;
+
+function syncPlayBtn() { playBtn.textContent = state.playing ? '⏸' : '▶'; }
+
+playBtn.addEventListener('click', () => {
+  if (state.t >= 1) state.t = 0;
+  state.playing = !state.playing;
+  syncPlayBtn();
+});
+
+resetBtn.addEventListener('click', () => {
+  state.t = 0;
+  state.playing = true;
+  syncPlayBtn();
+  updateScene(0);
+  updateHUD(0, true);
+});
+
+orbitBtn.addEventListener('click', () => {
+  controls.autoRotate = !controls.autoRotate;
+  orbitBtn.classList.toggle('on', controls.autoRotate);
+});
+
+speedBox.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  state.speed = parseFloat(b.dataset.s);
+  [...speedBox.children].forEach(x => x.classList.toggle('on', x === b));
+});
+
+sliderEl.addEventListener('pointerdown', () => { scrubbing = true; });
+window.addEventListener('pointerup', () => { scrubbing = false; });
+
+sliderEl.addEventListener('input', () => {
+  state.t = sliderEl.value / 1000;
+  state.playing = false;
+  syncPlayBtn();
+  updateScene(state.t);
+  updateHUD(state.t, true);
+});
+
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); playBtn.click(); }
+  if (e.code === 'ArrowRight') { state.t = clamp01(state.t - 0.01); updateScene(state.t); updateHUD(state.t, true); }
+  if (e.code === 'ArrowLeft')  { state.t = clamp01(state.t + 0.01); updateScene(state.t); updateHUD(state.t, true); }
+});
+
+/* ============================================================
+   6) حلقة الرسم
+   ============================================================ */
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  if (state.playing && !scrubbing) {
+    state.t += (dt * state.speed) / DURATION;
+    if (state.t >= 1) { state.t = 1; state.playing = false; syncPlayBtn(); }
+  }
+
+  updateScene(state.t);
+  updateHUD(state.t);
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+/* ---------- الاستجابة لتغيير الحجم ---------- */
+function onResize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', onResize);
+new ResizeObserver(onResize).observe(stage);
+
+/* ---------- انطلاق ---------- */
+syncPlayBtn();
+updateScene(0);
+updateHUD(0, true);
+animate();
+</script>
+</body>
+</html>

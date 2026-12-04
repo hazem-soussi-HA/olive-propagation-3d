@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>محاكاة إكثار الزيتون — © Hazem Soussi</title>
+<meta name="author" content="Hazem Soussi">
+<meta name="description" content="Interactive 3D simulation of olive tree propagation by cuttings: timeline, phase guide, and one-click MP4 export. © Hazem Soussi, Ethical Computer Science Engineer.">
+<meta name="theme-color" content="#0b1220">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Olive Propagation 3D — © Hazem Soussi">
+<meta property="og:description" content="An interactive 3D time-lapse of olive cutting propagation, with MP4 export for LinkedIn.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='19' r='9' fill='%236ee7a8'/%3E%3Cellipse cx='23' cy='9' rx='6' ry='2.6' fill='%235f8f3e' transform='rotate(-28 23 9)'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0b1220; --panel:#0f1a2b; --line:#1e2d44;
+    --txt:#dbe6f5; --mut:#8ba0bd; --acc:#6ee7a8; --acc2:#5aa9ff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;
+    font-family:"Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;
+    background:var(--bg);color:var(--txt)}
+  body{direction:rtl}
+
+  #app{
+    display:grid;
+    grid-template-columns:380px 1fr;
+    grid-template-rows:1fr 122px;
+    height:100vh;height:100dvh;
+  }
+
+  #stage{
+    grid-column:2;grid-row:1;position:relative;overflow:hidden;
+    background:radial-gradient(circle at 50% 28%, #182a44 0%, #0a1120 72%);
+  }
+  #stage canvas{display:block;width:100%;height:100%}
+  #hint{
+    position:absolute;inset-inline-start:14px;bottom:12px;
+    font-size:11.5px;color:#5f7794;pointer-events:none;letter-spacing:.3px;
+  }
+
+  #panel{
+    grid-column:1;grid-row:1/3;
+    background:var(--panel);border-inline-start:1px solid var(--line);
+    overflow-y:auto;padding:18px 16px 26px;
+  }
+  #panel::-webkit-scrollbar{width:8px}
+  #panel::-webkit-scrollbar-thumb{background:#22314a;border-radius:8px}
+
+  #panel h1{font-size:16px;margin:0 0 4px;font-weight:700;letter-spacing:.2px}
+  #panel .sub{font-size:11.5px;color:var(--mut);margin:0 0 16px;line-height:1.7}
+  .rule{height:1px;background:var(--line);margin:14px 0}
+
+  .credit{
+    display:flex;align-items:center;gap:10px;
+    background:linear-gradient(135deg,#0d2a1f,#0f1a2b);
+    border:1px solid #1f5c42;border-radius:12px;
+    padding:10px 12px;margin-bottom:14px;
+  }
+  .credit .avatar{
+    width:36px;height:36px;border-radius:50%;
+    background:linear-gradient(135deg,#6ee7a8,#5aa9ff);
+    display:grid;place-items:center;
+    font-weight:800;color:#06231a;font-size:14px;flex-shrink:0;
+  }
+  .credit .name{font-size:12.5px;font-weight:700;color:#eafff5}
+  .credit .role{font-size:10.5px;color:#8ba0bd;margin-top:2px}
+  .credit .year{font-size:10px;color:#6ee7a8;margin-inline-start:auto;font-weight:600}
+
+  .phase{
+    display:block;width:100%;text-align:right;cursor:pointer;
+    background:#111d30;border:1px solid var(--line);border-radius:12px;
+    padding:11px 12px;margin-bottom:9px;color:inherit;font-family:inherit;
+    transition:.22s border-color,.22s background,.22s transform;
+    position:relative;overflow:hidden;
+  }
+  .phase:hover{background:#15243a;border-color:#2b405e;transform:translateX(-2px)}
+  .phase .num{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:20px;height:20px;border-radius:50%;background:#1b2b42;
+    font-size:11px;font-weight:700;color:var(--mut);margin-inline-end:7px;
+    vertical-align:middle;transition:.22s;
+  }
+  .phase .t{font-size:13px;font-weight:700;vertical-align:middle}
+  .phase .w{
+    float:left;font-size:10px;color:#63799a;background:#0c1626;
+    border:1px solid var(--line);border-radius:20px;padding:2px 8px;
+    margin-top:2px;
+  }
+  .phase .d{
+    font-size:11.5px;color:var(--mut);line-height:1.75;margin:8px 0 0;
+    max-height:0;opacity:0;overflow:hidden;transition:.3s;
+  }
+  .phase.active{
+    background:linear-gradient(180deg,#14342b,#112237);
+    border-color:var(--acc);box-shadow:0 0 0 1px rgba(110,231,168,.25),0 6px 22px -12px #6ee7a8;
+  }
+  .phase.active .num{background:var(--acc);color:#06231a}
+  .phase.active .t{color:var(--acc)}
+  .phase.active .d{max-height:120px;opacity:1}
+  .phase.done .num{background:#1e3a2c;color:var(--acc)}
+
+  #controls{
+    grid-column:2;grid-row:2;background:var(--panel);
+    border-top:1px solid var(--line);padding:12px 20px;
+    display:flex;flex-direction:column;gap:10px;justify-content:center;
+  }
+  .row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+
+  button{
+    font-family:inherit;cursor:pointer;border-radius:9px;
+    border:1px solid var(--line);background:#152238;color:var(--txt);
+    font-size:12px;padding:7px 12px;transition:.18s;
+  }
+  button:hover{background:#1c2d47;border-color:#2f4a6b}
+  button:active{transform:scale(.96)}
+
+  #play{
+    width:44px;height:38px;font-size:15px;display:grid;place-items:center;
+    background:linear-gradient(180deg,#1d5c45,#14402f);border-color:#2b7a5b;color:#8ff0c2;
+  }
+  #play:hover{background:linear-gradient(180deg,#24704f,#174a36)}
+  #orbit.on{background:#123049;border-color:var(--acc2);color:#9ccdff}
+
+  #recordBtn{
+    background:linear-gradient(180deg,#7c2d3a,#5c1e2a);
+    border-color:#c0455a;color:#ffb8c3;font-weight:700;
+    display:flex;align-items:center;gap:7px;
+  }
+  #recordBtn:hover{background:linear-gradient(180deg,#9c3748,#701f2e);border-color:#e05870}
+  #recordBtn::before{content:'●';color:#ff5566;font-size:13px;animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+  .speed{display:flex;gap:4px;background:#0c1626;padding:3px;border-radius:10px;border:1px solid var(--line)}
+  .speed button{border:none;background:transparent;padding:5px 9px;font-size:11px;color:var(--mut);border-radius:7px}
+  .speed button.on{background:#1e3a57;color:#9ccdff}
+
+  #week{
+    margin-inline-start:auto;font-size:12px;font-weight:700;color:var(--acc);
+    background:#0d2a1f;border:1px solid #1f5c42;border-radius:20px;
+    padding:6px 14px;min-width:118px;text-align:center;
+    font-variant-numeric:tabular-nums;
+  }
+
+  #slider{
+    -webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:6px;
+    background:linear-gradient(90deg,var(--acc) 0%,var(--acc) var(--p,0%),#1b2941 var(--p,0%),#1b2941 100%);
+    outline:none;cursor:pointer;
+  }
+  #slider::-webkit-slider-thumb{
+    -webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+    background:#eafff5;border:3px solid var(--acc);cursor:grab;
+    box-shadow:0 0 12px rgba(110,231,168,.7);
+  }
+  #slider::-moz-range-thumb{
+    width:16px;height:16px;border-radius:50%;background:#eafff5;
+    border:3px solid var(--acc);cursor:grab;
+  }
+
+  /* ===== Modal ===== */
+  #recordModal{
+    position:fixed;inset:0;z-index:100;
+    background:rgba(5,10,20,.78);backdrop-filter:blur(6px);
+    display:grid;place-items:center;padding:20px;
+    opacity:1;transition:.25s;
+  }
+  #recordModal.hidden{opacity:0;pointer-events:none}
+  .modal-content{
+    background:linear-gradient(180deg,#101d30,#0a1422);
+    border:1px solid #22314a;border-radius:18px;
+    width:min(480px,100%);padding:26px;
+    box-shadow:0 20px 60px -20px #000;
+  }
+  .modal-content h2{margin:0 0 6px;font-size:18px;color:#eafff5}
+  .modal-content .modal-sub{font-size:12px;color:var(--mut);margin:0 0 20px;line-height:1.6}
+  .option-group{margin-bottom:16px}
+  .option-group label{display:block;font-size:11.5px;color:#8ba0bd;margin-bottom:6px;font-weight:600;letter-spacing:.3px}
+  .option-group select{
+    width:100%;padding:10px 12px;border-radius:9px;
+    background:#0c1626;border:1px solid var(--line);color:var(--txt);
+    font-family:inherit;font-size:13px;cursor:pointer;
+  }
+  .option-group select:focus{outline:none;border-color:var(--acc)}
+  .support-note{
+    font-size:11px;padding:8px 10px;border-radius:8px;
+    background:#0d1f2e;border:1px solid #1a3a52;color:#8ba0bd;
+    margin-bottom:16px;line-height:1.6;
+  }
+  .support-note.ok{background:#0d2a1f;border-color:#1f5c42;color:#8ff0c2}
+  .support-note.warn{background:#2a1f0d;border-color:#5c4a1f;color:#f0d88f}
+
+  #recProgress{margin-bottom:16px}
+  #recProgress.hidden{display:none}
+  #recProgress .bar{
+    height:8px;background:#0c1626;border-radius:6px;overflow:hidden;
+    border:1px solid var(--line);margin-bottom:8px;
+  }
+  #recProgress .fill{
+    height:100%;width:0%;
+    background:linear-gradient(90deg,#6ee7a8,#5aa9ff);
+    transition:width .2s;border-radius:6px;
+  }
+  #recProgress .status{font-size:11.5px;color:var(--mut);text-align:center}
+
+  .modal-buttons{display:flex;gap:10px;margin-top:6px}
+  .modal-buttons button{flex:1;padding:12px;font-size:13px;font-weight:600}
+  #recStart{
+    background:linear-gradient(180deg,#1d5c45,#14402f);
+    border-color:#2b7a5b;color:#8ff0c2;
+  }
+  #recStart:hover{background:linear-gradient(180deg,#24704f,#174a36)}
+  #recStart:disabled{opacity:.5;cursor:not-allowed}
+  #recClose{background:#152238;color:#8ba0bd}
+
+  @media (max-width:900px){
+    #app{grid-template-columns:1fr;grid-template-rows:1fr 250px 130px}
+    #stage{grid-column:1;grid-row:1}
+    #panel{grid-column:1;grid-row:2;border-inline-start:none;border-top:1px solid var(--line)}
+    #controls{grid-column:1;grid-row:3}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <aside id="panel">
+    <div class="credit">
+      <div class="avatar">HS</div>
+      <div>
+        <div class="name">© Hazem Soussi</div>
+        <div class="role">Ethical Computer Science Engineer</div>
+      </div>
+      <div class="year">2026</div>
+    </div>
+
+    <h1>محاكاة إكثار الزيتون بالافتسال</h1>
+    <p class="sub">
+      نظام هايبرتكست تفاعلي يربط بين المراحل النصية والمشهد ثلاثي الأبعاد.
+      اضغط على أي مرحلة للانتقال إليها داخل الزمن.
+    </p>
+    <div class="rule"></div>
+    <div id="phases"></div>
+  </aside>
+
+  <div id="stage">
+    <div id="hint">اسحب بالماوس للتدوير · عجلة الماوس للتقريب · مسافة = تشغيل/إيقاف</div>
+  </div>
+
+  <div id="controls">
+    <div class="row">
+      <button type="button" id="play" title="تشغيل / إيقاف">▶</button>
+      <button type="button" id="reset" title="إعادة من البداية">⟲</button>
+
+      <div class="speed" id="speed">
+        <button type="button" data-s="0.5">0.5×</button>
+        <button type="button" data-s="1" class="on">1×</button>
+        <button type="button" data-s="2">2×</button>
+        <button type="button" data-s="4">4×</button>
+      </div>
+
+      <button type="button" id="orbit" title="دوران تلقائي للكاميرا">دوران</button>
+      <button type="button" id="recordBtn" title="تسجيل وتنزيل MP4">Record MP4</button>
+      <div id="week">الأسبوع 0</div>
+    </div>
+    <input id="slider" type="range" min="0" max="1000" value="0" step="1">
+  </div>
+
+</div>
+
+<!-- ===== Recording Modal ===== -->
+<div id="recordModal" class="hidden">
+  <div class="modal-content">
+    <h2>🎬 تسجيل وتنزيل الفيديو</h2>
+    <p class="modal-sub">سيتم تشغيل المحاكاة بكاميرا سينمائية مع عنوان افتتاحي وخاتمة تحتوي على حقوق النشر.</p>
+
+    <div class="option-group">
+      <label>الدقة</label>
+      <select id="recRes">
+        <option value="1920x1080" selected>1920 × 1080 — 16:9 (LinkedIn / YouTube)</option>
+        <option value="1080x1080">1080 × 1080 — مربع (LinkedIn Feed)</option>
+        <option value="1080x1920">1080 × 1920 — عمودي (Reels / Stories)</option>
+      </select>
+    </div>
+
+    <div class="option-group">
+      <label>سرعة المحاكاة</label>
+      <select id="recSpeed">
+        <option value="1">1× — كامل (~38 ث)</option>
+        <option value="1.5" selected>1.5× — مضغوط (~28 ث)</option>
+        <option value="2">2× — سريع (~22 ث)</option>
+      </select>
+    </div>
+
+    <div id="recSupport" class="support-note">جارٍ فحص دعم المتصفح...</div>
+
+    <div id="recProgress" class="hidden">
+      <div class="bar"><div class="fill"></div></div>
+      <div class="status">Preparing...</div>
+    </div>
+
+    <div class="modal-buttons">
+      <button type="button" id="recStart">بدء التسجيل</button>
+      <button type="button" id="recClose">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ============================================================
+   بيانات المراحل
+   ============================================================ */
+const PHASES = [
+  { name:'اختيار الفرع', weeks:'الأسبوع 0', s:0.00, e:0.14,
+    desc:'نختار فرعًا شبه خشبي سليم بعمر أقل من سنة من شجرة أم قوية ومثمرة.' },
+  { name:'إعداد العقل', weeks:'الأسبوع 0', s:0.14, e:0.28,
+    desc:'قطع بطول 12–15 سم، قطع مائل في القاعدة، وإزالة الأوراق السفلية مع إبقاء 2–3 أوراق.' },
+  { name:'معاملة IBA', weeks:'الأسبوع 0', s:0.28, e:0.40,
+    desc:'غمر القاعدة في محلول إندول حمض البيوتريك (IBA) لمدة 5–10 ثوانٍ لتحفيز التجذير.' },
+  { name:'الزراعة', weeks:'الأسبوع 0', s:0.40, e:0.52,
+    desc:'غرس العقل في وسط خفيف معقّم (بيرلايت / بيتموس) مع رطوبة عالية وتهوية جيدة.' },
+  { name:'التجذير المسرّع', weeks:'الأسابيع 1–6', s:0.52, e:0.78,
+    desc:'تكوّن الكالوس ثم تفرّع الجذور. نسبة النجاح 60–90% حسب الصنف. تسريع الزمن ×100.' },
+  { name:'الأقلمة', weeks:'الأسابيع 6–7', s:0.78, e:0.90,
+    desc:'تقليل الرطوبة تدريجيًا وتعريض الشتلة للضوء ليتصلّب النمو.' },
+  { name:'الشتلة الجاهزة', weeks:'الأسبوع 8', s:0.90, e:1.00,
+    desc:'شتلة مطابقة وراثيًا للشجرة الأم، جاهزة للنقل إلى الحقل.' },
+];
+
+/* ============================================================
+   لوحة المراحل
+   ============================================================ */
+const phasesEl = document.getElementById('phases');
+const cards = [];
+
+PHASES.forEach((p, i) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'phase';
+  b.innerHTML = `
+    <span class="num">${i + 1}</span>
+    <span class="w">${p.weeks}</span>
+    <span class="t">${p.name}</span>
+    <p class="d">${p.desc}</p>`;
+  b.addEventListener('click', () => {
+    state.t = p.s + 0.0005;
+    state.playing = true;
+    syncPlayBtn();
+    updateScene(state.t);
+    updateHUD(state.t, true);
+  });
+  phasesEl.appendChild(b);
+  cards.push(b);
+});
+
+/* ============================================================
+   المشهد
+   ============================================================ */
+const stage = document.getElementById('stage');
+
+const renderer = new THREE.WebGLRenderer({
+  antialias:true, alpha:true, preserveDrawingBuffer:true
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(stage.clientWidth, stage.clientHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+
+const camera = new THREE.PerspectiveCamera(40, stage.clientWidth / stage.clientHeight, 0.1, 200);
+camera.position.set(2.6, 3.6, 9.6);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.95, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.minDistance = 4;
+controls.maxDistance = 24;
+controls.maxPolarAngle = Math.PI * 0.52;
+controls.autoRotateSpeed = 0.9;
+controls.update();
+
+/* إضاءة */
+scene.add(new THREE.HemisphereLight(0xd9e9ff, 0x2a3320, 1.15));
+const key = new THREE.DirectionalLight(0xffffff, 2.3);
+key.position.set(5.5, 10, 6);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+key.shadow.camera.near = 1;
+key.shadow.camera.far = 34;
+key.shadow.camera.left = -9;
+key.shadow.camera.right = 9;
+key.shadow.camera.top = 11;
+key.shadow.camera.bottom = -6;
+key.shadow.bias = -0.0006;
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x7cc4ff, 1.0);
+rim.position.set(-7, 5, -7);
+scene.add(rim);
+
+/* أرضية */
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(16, 64),
+  new THREE.MeshStandardMaterial({ color:0x101c2b, roughness:0.95, metalness:0.0 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const grid = new THREE.GridHelper(28, 28, 0x27415f, 0x18293d);
+grid.position.y = 0.004;
+grid.material.transparent = true;
+grid.material.opacity = 0.55;
+scene.add(grid);
+
+/* الأصيص */
+const POT_TOP = 2.4;
+const potMat = new THREE.MeshStandardMaterial({
+  color:0xe9edf2, roughness:0.38, metalness:0.06, side:THREE.DoubleSide
+});
+const potGeo = new THREE.CylinderGeometry(1.15, 0.95, POT_TOP, 48, 1, true);
+potGeo.translate(0, POT_TOP / 2, 0);
+const pot = new THREE.Mesh(potGeo, potMat);
+pot.castShadow = true; pot.receiveShadow = true;
+scene.add(pot);
+
+const rimMesh = new THREE.Mesh(
+  new THREE.TorusGeometry(1.15, 0.045, 12, 56),
+  new THREE.MeshStandardMaterial({ color:0xf4f8fc, roughness:0.3 })
+);
+rimMesh.rotation.x = -Math.PI / 2;
+rimMesh.position.y = POT_TOP;
+rimMesh.castShadow = true;
+scene.add(rimMesh);
+
+const potBottom = new THREE.Mesh(
+  new THREE.CircleGeometry(0.95, 48),
+  new THREE.MeshStandardMaterial({ color:0xc9d3de, roughness:0.7 })
+);
+potBottom.rotation.x = -Math.PI / 2;
+potBottom.position.y = 0.02;
+scene.add(potBottom);
+
+/* وسط الزرع */
+const subGeo = new THREE.CylinderGeometry(1.08, 0.9, 2.15, 40);
+subGeo.translate(0, 0.05 + 2.15 / 2, 0);
+const substrate = new THREE.Mesh(subGeo, new THREE.MeshStandardMaterial({
+  color:0xd8cebc, roughness:1.0, metalness:0,
+  transparent:true, opacity:0.40, depthWrite:false
+}));
+substrate.renderOrder = 3;
+scene.add(substrate);
+
+/* العقلية */
+const CUT_H = 1.9;
+const CUT_BASE_START = 3.30;
+const CUT_BASE_REST  = 1.35;
+
+const cutGeo = new THREE.CylinderGeometry(0.070, 0.095, CUT_H, 16);
+cutGeo.translate(0, CUT_H / 2, 0);
+const cutting = new THREE.Mesh(cutGeo, new THREE.MeshStandardMaterial({
+  color:0x7d6b4e, roughness:0.88, metalness:0.0
+}));
+cutting.castShadow = true;
+cutting.position.y = CUT_BASE_REST;
+scene.add(cutting);
+
+/* حلقة IBA */
+const hormoneRing = new THREE.Mesh(
+  new THREE.TorusGeometry(0.17, 0.028, 10, 40),
+  new THREE.MeshBasicMaterial({ color:0x63f2c0, transparent:true, opacity:0 })
+);
+hormoneRing.rotation.x = -Math.PI / 2;
+scene.add(hormoneRing);
+const hormoneLight = new THREE.PointLight(0x63f2c0, 0, 3.5);
+scene.add(hormoneLight);
+
+/* الكالوس */
+const callus = new THREE.Mesh(
+  new THREE.SphereGeometry(0.135, 16, 12),
+  new THREE.MeshStandardMaterial({ color:0xe8d9b5, roughness:0.85 })
+);
+callus.scale.setScalar(0.001);
+callus.castShadow = true;
+scene.add(callus);
+
+/* الجذور */
+const rootGroup = new THREE.Group();
+scene.add(rootGroup);
+const rootMat = new THREE.MeshStandardMaterial({ color:0xf0e6cf, roughness:0.9 });
+const DOWN = new THREE.Vector3(0, -1, 0);
+const rootMeshes = [];
+
+function addRoot(origin, dir, len, rad, delay, dur) {
+  const g = new THREE.CylinderGeometry(rad * 0.35, rad, len, 6, 1);
+  g.translate(0, -len / 2, 0);
+  const m = new THREE.Mesh(g, rootMat);
+  m.position.copy(origin);
+  m.quaternion.setFromUnitVectors(DOWN, dir.clone().normalize());
+  m.scale.y = 0.0001;
+  m.userData = { delay, dur };
+  rootGroup.add(m);
+  rootMeshes.push(m);
+}
+
+const ROOT_N = 15;
+for (let i = 0; i < ROOT_N; i++) {
+  const ang  = (i / ROOT_N) * Math.PI * 2 + Math.random() * 0.45;
+  const tilt = 0.35 + Math.random() * 0.75;
+  let   len  = 0.60 + Math.random() * 0.60;
+  const rad  = 0.020 + Math.random() * 0.017;
+  const maxReach = 0.82;
+  const reach = len * Math.sin(tilt);
+  if (reach > maxReach) len *= maxReach / reach;
+  const dir = new THREE.Vector3(
+    Math.cos(ang) * Math.sin(tilt),
+    -Math.cos(tilt),
+    Math.sin(ang) * Math.sin(tilt)
+  ).normalize();
+  const delay = (i / ROOT_N) * 0.55;
+  addRoot(new THREE.Vector3(0, -0.02, 0), dir, len, rad, delay, 0.42);
+  if (i % 2 === 0) {
+    const frac = 0.55 + Math.random() * 0.2;
+    const start = dir.clone().multiplyScalar(len * frac);
+    const axis = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+    const cdir = dir.clone().applyAxisAngle(axis, 0.55 + Math.random() * 0.4).normalize();
+    addRoot(start, cdir, len * (0.4 + Math.random() * 0.25), rad * 0.6,
+            Math.min(0.98, delay + 0.14), 0.32);
+  }
+}
+
+/* الأوراق */
+const leavesGroup = new THREE.Group();
+scene.add(leavesGroup);
+const leafGeo = new THREE.CircleGeometry(0.085, 10);
+leafGeo.scale(1, 2.6, 1);
+const leafMat = new THREE.MeshStandardMaterial({
+  color:0x5f8f3e, roughness:0.72, metalness:0.0, side:THREE.DoubleSide
+});
+const leaves = [];
+const LEAF_N = 13;
+for (let i = 0; i < LEAF_N; i++) {
+  const pivot = new THREE.Group();
+  const yFrac = 0.52 + (i / (LEAF_N - 1)) * 0.46;
+  pivot.position.y = CUT_H * yFrac;
+  pivot.rotation.y = i * 2.39996 + Math.random() * 0.5;
+  leavesGroup.add(pivot);
+  const leaf = new THREE.Mesh(leafGeo, leafMat);
+  leaf.position.x = 0.075;
+  leaf.rotation.set(-Math.PI / 2 + 0.45 + Math.random() * 0.2,
+                    0, -Math.PI / 2 + 0.30 + Math.random() * 0.25);
+  leaf.scale.setScalar(0.0001);
+  leaf.castShadow = true;
+  pivot.add(leaf);
+  const t0 = i < 3 ? (0.16 + i * 0.022) : (0.735 + (i - 3) * 0.0145);
+  leaves.push({ mesh: leaf, t0, dur: 0.11 });
+}
+
+/* ============================================================
+   محرك الزمن
+   ============================================================ */
+const state = { t: 0, playing: true, speed: 1 };
+const DURATION = 34;
+const clamp01 = v => Math.min(1, Math.max(0, v));
+const smooth = (a, b, x) => { const k = clamp01((x - a) / (b - a)); return k * k * (3 - 2 * k); };
+
+function weekAt(t) {
+  if (t < 0.52) return 0;
+  if (t < 0.78) return THREE.MathUtils.mapLinear(t, 0.52, 0.78, 1, 6);
+  if (t < 0.90) return THREE.MathUtils.mapLinear(t, 0.78, 0.90, 6, 7);
+  return THREE.MathUtils.mapLinear(t, 0.90, 1.00, 7, 8);
+}
+
+function updateScene(t) {
+  const now = performance.now();
+  const descend = smooth(0.40, 0.52, t);
+  const baseY = THREE.MathUtils.lerp(CUT_BASE_START, CUT_BASE_REST, descend);
+
+  const grow = smooth(0.02, 0.20, t);
+  cutting.position.y = baseY;
+  cutting.scale.y = Math.max(0.0001, grow);
+  cutting.visible = grow > 0.001;
+
+  const h = smooth(0.28, 0.31, t) * (1 - smooth(0.37, 0.40, t));
+  hormoneRing.visible = h > 0.01;
+  hormoneRing.position.y = baseY + 0.02;
+  hormoneRing.material.opacity = h;
+  hormoneRing.scale.setScalar(0.85 + 0.35 * Math.sin(now * 0.006));
+  hormoneLight.position.set(0, baseY + 0.1, 0);
+  hormoneLight.intensity = h * 4.0;
+
+  const c = smooth(0.53, 0.605, t);
+  callus.visible = c > 0.001;
+  callus.position.y = baseY;
+  callus.scale.setScalar(Math.max(0.0001, c));
+
+  rootGroup.position.y = baseY;
+  const rp = clamp01((t - 0.52) / (0.78 - 0.52));
+  for (const r of rootMeshes) {
+    const k = clamp01((rp - r.userData.delay) / r.userData.dur);
+    r.scale.y = Math.max(0.0001, k);
+    r.visible = k > 0.001;
+  }
+
+  leavesGroup.position.y = baseY;
+  for (const L of leaves) {
+    const k = clamp01((t - L.t0) / L.dur);
+    const e = k * k * (3 - 2 * k);
+    L.mesh.scale.setScalar(Math.max(0.0001, e));
+    L.mesh.visible = e > 0.001;
+  }
+}
+
+/* ============================================================
+   طبقة Overlay — Watermark + Title/Outro Cards
+   ============================================================ */
+const overlayScene = new THREE.Scene();
+const overlayCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, -10, 10);
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function makeCopyrightBadge() {
+  const W = 660, H = 150;
+  const c = document.createElement('canvas');
+  c.width = W * 2; c.height = H * 2;
+  const ctx = c.getContext('2d');
+  ctx.scale(2, 2);
+
+  ctx.fillStyle = 'rgba(8, 18, 32, 0.78)';
+  roundRect(ctx, 0, 0, W, H, 18); ctx.fill();
+
+  ctx.strokeStyle = 'rgba(110, 231, 168, 0.55)';
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, 0.75, 0.75, W - 1.5, H - 1.5, 18); ctx.stroke();
+
+  ctx.fillStyle = 'rgba(110, 231, 168, 0.9)';
+  roundRect(ctx, 12, 18, 4, H - 36, 2); ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '700 34px "Segoe UI", Tahoma, sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('© Hazem Soussi', 32, 55);
+
+  ctx.fillStyle = 'rgba(140, 200, 255, 0.9)';
+  ctx.font = '400 20px "Segoe UI", Tahoma, sans-serif';
+  ctx.fillText('Ethical Computer Science Engineer', 32, 96);
+
+  ctx.fillStyle = 'rgba(110, 231, 168, 0.75)';
+  ctx.font = '600 20px "Segoe UI", Tahoma, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText('2026', W - 24, 55);
+  ctx.textAlign = 'left';
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearFilter;
+  tex.anisotropy = 4;
+  return { texture: tex, width: W, height: H };
+}
+
+const badge = makeCopyrightBadge();
+const watermarkAspect = badge.width / badge.height;
+const watermarkMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(1, 1),
+  new THREE.MeshBasicMaterial({
+    map: badge.texture, transparent: true,
+    depthTest: false, depthWrite: false
+  })
+);
+overlayScene.add(watermarkMesh);
+
+function updateOverlayLayout(aspect) {
+  overlayCamera.left = -aspect;
+  overlayCamera.right = aspect;
+  overlayCamera.top = 1;
+  overlayCamera.bottom = -1;
+  overlayCamera.updateProjectionMatrix();
+
+  const wmH = 0.14;
+  const wmW = wmH * watermarkAspect;
+  watermarkMesh.scale.set(wmW, wmH, 1);
+  watermarkMesh.position.set(aspect - wmW / 2 - 0.04, -1 + wmH / 2 + 0.04, 0);
+}
+
+function makeCardTexture(aspect, title, subtitle, credit) {
+  const H = 1080;
+  const W = Math.round(H * aspect);
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+
+  const grad = ctx.createRadialGradient(W / 2, H * 0.42, 80, W / 2, H / 2, W * 0.75);
+  grad.addColorStop(0, '#1a2f4a');
+  grad.addColorStop(1, '#050a14');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = 'rgba(110, 231, 168, 0.7)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(W * 0.5 - W * 0.18, H * 0.5);
+  ctx.lineTo(W * 0.5 + W * 0.18, H * 0.5);
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  const titleSize = Math.min(96, Math.round(H * 0.09));
+  const subSize = Math.min(42, Math.round(H * 0.038));
+  const crSize = Math.min(36, Math.round(H * 0.033));
+
+  // Fit each line inside the frame — critical for square / vertical exports.
+  const drawFitted = (text, weight, startSize, color, y) => {
+    let size = startSize;
+    const maxW = W * 0.86;
+    do {
+      ctx.font = `${weight} ${size}px "Segoe UI", Tahoma, sans-serif`;
+      if (ctx.measureText(text).width <= maxW) break;
+      size -= 2;
+    } while (size > 14);
+    ctx.fillStyle = color;
+    ctx.fillText(text, W / 2, y);
+  };
+
+  drawFitted(title,    700, titleSize, '#ffffff',                      H * 0.38);
+  drawFitted(subtitle, 400, subSize,   'rgba(180, 210, 240, 0.92)',    H * 0.45);
+  drawFitted(credit,   600, crSize,    'rgba(110, 231, 168, 0.95)',    H * 0.62);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearFilter;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+let titleMesh = null, outroMesh = null;
+
+function buildCards(aspect) {
+  disposeCards();
+  const titleTex = makeCardTexture(aspect,
+    'Olive Tree Propagation',
+    'A 3D Time-Lapse Simulation',
+    '© Hazem Soussi');
+  titleMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(2 * aspect, 2),
+    new THREE.MeshBasicMaterial({
+      map: titleTex, transparent: true, opacity: 0,
+      depthTest: false, depthWrite: false
+    })
+  );
+  titleMesh.position.z = -1;
+  titleMesh.visible = false;
+  overlayScene.add(titleMesh);
+
+  const outroTex = makeCardTexture(aspect,
+    '© Hazem Soussi',
+    'Ethical Computer Science Engineer',
+    'Made with Three.js & WebCodecs');
+  outroMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(2 * aspect, 2),
+    new THREE.MeshBasicMaterial({
+      map: outroTex, transparent: true, opacity: 0,
+      depthTest: false, depthWrite: false
+    })
+  );
+  outroMesh.position.z = -2;
+  outroMesh.visible = false;
+  overlayScene.add(outroMesh);
+}
+
+function disposeCards() {
+  for (const m of [titleMesh, outroMesh]) {
+    if (!m) continue;
+    overlayScene.remove(m);
+    m.material.map?.dispose();
+    m.material.dispose();
+    m.geometry.dispose();
+  }
+  titleMesh = null; outroMesh = null;
+}
+
+function setCardVisibility(recTime, introDur, mainDur, outroDur) {
+  if (titleMesh) {
+    let op;
+    if (recTime < 0.6) op = recTime / 0.6;
+    else if (recTime < introDur) op = 1;
+    else if (recTime < introDur + 0.6) op = 1 - (recTime - introDur) / 0.6;
+    else op = 0;
+    titleMesh.material.opacity = op;
+    titleMesh.visible = op > 0.001;
+  }
+  if (outroMesh) {
+    const os = introDur + mainDur;
+    let op;
+    if (recTime < os) op = 0;
+    else if (recTime < os + 0.6) op = (recTime - os) / 0.6;
+    else op = 1;
+    outroMesh.material.opacity = op;
+    outroMesh.visible = op > 0.001;
+  }
+}
+
+function hideAllCards() {
+  if (titleMesh) { titleMesh.material.opacity = 0; titleMesh.visible = false; }
+  if (outroMesh) { outroMesh.material.opacity = 0; outroMesh.visible = false; }
+}
+
+/* ============================================================
+   تحديث HUD
+   ============================================================ */
+let lastActive = -1;
+function updateHUD(t, force) {
+  const w = weekAt(t);
+  weekEl.textContent = `الأسبوع ${w < 0.05 ? '0' : w.toFixed(1)}`;
+  let idx = PHASES.findIndex(p => t >= p.s && t < p.e);
+  if (idx === -1) idx = PHASES.length - 1;
+  if (idx !== lastActive || force) {
+    cards.forEach((c, i) => {
+      c.classList.toggle('active', i === idx);
+      c.classList.toggle('done', i < idx);
+    });
+    if (lastActive !== idx) cards[idx].scrollIntoView({ block:'nearest', behavior:'smooth' });
+    lastActive = idx;
+  }
+  const pct = t * 100;
+  sliderEl.style.setProperty('--p', pct + '%');
+  if (!scrubbing) sliderEl.value = Math.round(t * 1000);
+}
+
+/* ============================================================
+   واجهة التحكم
+   ============================================================ */
+const weekEl   = document.getElementById('week');
+const sliderEl = document.getElementById('slider');
+const playBtn  = document.getElementById('play');
+const resetBtn = document.getElementById('reset');
+const orbitBtn = document.getElementById('orbit');
+const speedBox = document.getElementById('speed');
+const recordBtn = document.getElementById('recordBtn');
+
+let scrubbing = false;
+
+function syncPlayBtn() { playBtn.textContent = state.playing ? '⏸' : '▶'; }
+
+playBtn.addEventListener('click', () => {
+  if (state.t >= 1) state.t = 0;
+  state.playing = !state.playing;
+  syncPlayBtn();
+});
+resetBtn.addEventListener('click', () => {
+  state.t = 0; state.playing = true;
+  syncPlayBtn();
+  updateScene(0); updateHUD(0, true);
+});
+orbitBtn.addEventListener('click', () => {
+  controls.autoRotate = !controls.autoRotate;
+  orbitBtn.classList.toggle('on', controls.autoRotate);
+});
+speedBox.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  state.speed = parseFloat(b.dataset.s);
+  [...speedBox.children].forEach(x => x.classList.toggle('on', x === b));
+});
+sliderEl.addEventListener('pointerdown', () => { scrubbing = true; });
+window.addEventListener('pointerup', () => { scrubbing = false; });
+sliderEl.addEventListener('input', () => {
+  state.t = sliderEl.value / 1000;
+  state.playing = false;
+  syncPlayBtn();
+  updateScene(state.t);
+  updateHUD(state.t, true);
+});
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); playBtn.click(); }
+  if (e.code === 'ArrowRight') { state.t = clamp01(state.t - 0.01); updateScene(state.t); updateHUD(state.t, true); }
+  if (e.code === 'ArrowLeft')  { state.t = clamp01(state.t + 0.01); updateScene(state.t); updateHUD(state.t, true); }
+});
+
+/* ============================================================
+   كشف دعم التسجيل
+   ============================================================ */
+const SUPPORT = {
+  webcodecs: typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined',
+  mediaRecorder: typeof MediaRecorder !== 'undefined',
+  mp4Recorder: false,
+  webmRecorder: false
+};
+if (SUPPORT.mediaRecorder) {
+  SUPPORT.mp4Recorder = MediaRecorder.isTypeSupported('video/mp4;codecs=avc1.42E01E') ||
+                        MediaRecorder.isTypeSupported('video/mp4');
+  SUPPORT.webmRecorder = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ||
+                         MediaRecorder.isTypeSupported('video/webm');
+}
+
+/* ============================================================
+   واجهة التسجيل
+   ============================================================ */
+const recModal      = document.getElementById('recordModal');
+const recResSelect  = document.getElementById('recRes');
+const recSpeedSelect= document.getElementById('recSpeed');
+const recStartBtn   = document.getElementById('recStart');
+const recCloseBtn   = document.getElementById('recClose');
+const recSupportEl  = document.getElementById('recSupport');
+const recProgress   = document.getElementById('recProgress');
+const recProgressFill = recProgress.querySelector('.fill');
+const recProgressStatus = recProgress.querySelector('.status');
+
+let recordingActive = false;
+
+function updateSupportNote() {
+  if (SUPPORT.webcodecs) {
+    recSupportEl.className = 'support-note ok';
+    recSupportEl.textContent = '✓ WebCodecs مدعوم — سيتم إنتاج ملف MP4 حقيقي بجودة عالية.';
+  } else if (SUPPORT.mp4Recorder) {
+    recSupportEl.className = 'support-note ok';
+    recSupportEl.textContent = '✓ MediaRecorder يدعم MP4 — سيتم إنتاج ملف MP4.';
+  } else if (SUPPORT.webmRecorder) {
+    recSupportEl.className = 'support-note warn';
+    recSupportEl.textContent = '⚠ متصفحك يدعم WebM فقط — سيتم إنتاج ملف WebM (يمكن تحويله إلى MP4 لاحقًا).';
+  } else {
+    recSupportEl.className = 'support-note warn';
+    recSupportEl.textContent = '✗ متصفحك لا يدعم التسجيل. جرّب Chrome/Edge 94+ أو Safari 16.4+.';
+  }
+}
+
+recordBtn.addEventListener('click', () => {
+  updateSupportNote();
+  recProgress.classList.add('hidden');
+  recProgressFill.style.width = '0%';
+  recProgressStatus.textContent = 'Preparing...';
+  recStartBtn.disabled = false;
+  recModal.classList.remove('hidden');
+});
+
+recCloseBtn.addEventListener('click', () => {
+  if (!recordingActive) recModal.classList.add('hidden');
+});
+
+recStartBtn.addEventListener('click', startRecording);
+
+/* ============================================================
+   التسجيل
+   ============================================================ */
+async function startRecording() {
+  const [targetW, targetH] = recResSelect.value.split('x').map(Number);
+  const speed = parseFloat(recSpeedSelect.value);
+  const aspect = targetW / targetH;
+
+  const useWebCodecs = SUPPORT.webcodecs;
+  const useMP4Rec    = !useWebCodecs && SUPPORT.mp4Recorder;
+  const format       = useWebCodecs ? 'mp4' : (useMP4Rec ? 'mp4' : 'webm');
+
+  if (!useWebCodecs && !SUPPORT.mp4Recorder && !SUPPORT.webmRecorder) {
+    alert('متصفحك لا يدعم التسجيل.');
+    return;
+  }
+
+  recStartBtn.disabled = true;
+  recCloseBtn.disabled = true;
+  recProgress.classList.remove('hidden');
+  recProgressFill.style.width = '0%';
+  recProgressStatus.textContent = 'تهيئة المسجّل...';
+
+  /* حفظ الحالة */
+  const saved = {
+    rendererW: stage.clientWidth,
+    rendererH: stage.clientHeight,
+    pixelRatio: renderer.getPixelRatio(),
+    cameraPos: camera.position.clone(),
+    cameraTarget: controls.target.clone(),
+    autoRotate: controls.autoRotate,
+    controlsEnabled: controls.enabled,
+    t: state.t, playing: state.playing, speed: state.speed
+  };
+
+  recordingActive = true;
+
+  /* ضبط العارض */
+  renderer.setPixelRatio(1);
+  renderer.setSize(targetW, targetH, false);
+  camera.aspect = aspect;
+  camera.updateProjectionMatrix();
+  updateOverlayLayout(aspect);
+  buildCards(aspect);
+
+  /* إعادة ضبط الزمن */
+  state.t = 0;
+  state.playing = false;
+  state.speed = 1;
+  updateScene(0);
+  hideAllCards();
+
+  controls.enabled = false;
+  controls.autoRotate = false;
+
+  /* توقيت */
+  const introDur = 2.2;
+  const outroDur = 2.2;
+  const mainDur  = DURATION / speed;
+  const totalDur = introDur + mainDur + outroDur;
+  const fps = 30;
+  const totalFrames = Math.ceil(totalDur * fps);
+
+  let blob = null;
+  let usedFormat = format;
+  try {
+    if (useWebCodecs) {
+      try {
+        blob = await recordWithWebCodecs(targetW, targetH, fps, totalFrames,
+                                         introDur, mainDur, outroDur);
+      } catch (wcErr) {
+        // WebCodecs may exist but still reject H.264 — fall back gracefully.
+        console.warn('WebCodecs failed, falling back to MediaRecorder:', wcErr);
+        if (!SUPPORT.mp4Recorder && !SUPPORT.webmRecorder) throw wcErr;
+        usedFormat = SUPPORT.mp4Recorder ? 'mp4' : 'webm';
+        recProgressFill.style.width = '0%';
+        recProgressStatus.textContent = 'التبديل إلى MediaRecorder...';
+        blob = await recordWithMediaRecorder(targetW, targetH, fps, totalDur,
+                                             introDur, mainDur, outroDur, usedFormat);
+      }
+    } else {
+      blob = await recordWithMediaRecorder(targetW, targetH, fps, totalDur,
+                                           introDur, mainDur, outroDur, format);
+    }
+  } catch (err) {
+    console.error(err);
+    recProgressStatus.textContent = '✗ خطأ: ' + err.message;
+    recStartBtn.disabled = false;
+    recCloseBtn.disabled = false;
+    restoreUI(saved, aspect);
+    return;
+  }
+
+  restoreUI(saved, stage.clientWidth / stage.clientHeight);
+
+  /* تنزيل */
+  downloadBlob(blob, `hazem-soussi-olive-propagation-${targetW}x${targetH}.${usedFormat}`);
+
+  recProgressFill.style.width = '100%';
+  const mb = (blob.size / 1024 / 1024).toFixed(2);
+  recProgressStatus.textContent = `✓ تم التنزيل (${usedFormat.toUpperCase()} · ${mb} MB)`;
+  recStartBtn.disabled = false;
+  recCloseBtn.disabled = false;
+  recordingActive = false;
+}
+
+function restoreUI(saved, aspect) {
+  recordingActive = false;
+  controls.enabled = true;
+  controls.autoRotate = saved.autoRotate;
+  camera.position.copy(saved.cameraPos);
+  controls.target.copy(saved.cameraTarget);
+  controls.update();
+
+  renderer.setPixelRatio(saved.pixelRatio);
+  renderer.setSize(saved.rendererW, saved.rendererH, false);
+  camera.aspect = aspect;
+  camera.updateProjectionMatrix();
+  updateOverlayLayout(aspect);
+
+  state.t = saved.t;
+  state.playing = saved.playing;
+  state.speed = saved.speed;
+  updateScene(state.t);
+  updateHUD(state.t, true);
+  hideAllCards();
+}
+
+/* ---------- WebCodecs + mp4-muxer ---------- */
+async function recordWithWebCodecs(w, h, fps, totalFrames, introDur, mainDur, outroDur) {
+  recProgressStatus.textContent = 'تحميل مكتبة الترميز...';
+
+  const { Muxer, ArrayBufferTarget } = await import(
+    'https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.5/+esm'
+  );
+
+  const muxer = new Muxer({
+    target: new ArrayBufferTarget(),
+    video: { codec: 'avc', width: w, height: h },
+    fastStart: 'in-memory'
+  });
+
+  const encoder = new VideoEncoder({
+    output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+    error: e => console.error('Encoder error:', e)
+  });
+
+  // Choose an H.264 level that actually fits the target frame size
+  // (level 3.1 cannot carry 1080×1920, so try 4.2 profiles first).
+  const bitrate = Math.min(12_000_000, Math.max(3_000_000, Math.round(w * h * fps * 0.12)));
+  const codecCandidates = [
+    'avc1.64002A', // High 4.2
+    'avc1.4D402A', // Main 4.2
+    'avc1.42002A', // Baseline 4.2
+    'avc1.64001F', // High 3.1
+    'avc1.4D401F', // Main 3.1
+    'avc1.42001F'  // Baseline 3.1
+  ];
+
+  let config = null;
+  for (const codec of codecCandidates) {
+    const candidate = { codec, width: w, height: h, bitrate, framerate: fps };
+    try {
+      const res = await VideoEncoder.isConfigSupported(candidate);
+      if (res.supported) { config = candidate; break; }
+    } catch { /* try next */ }
+  }
+  if (!config) throw new Error('ترميز H.264 غير مدعوم على هذا المتصفح');
+
+  encoder.configure(config);
+
+  const camRadius = 10.8;
+  const camHeight = 4.4;
+  const startAngle = Math.PI * 0.28;
+  const angularSpeed = 0.13;
+
+  recProgressStatus.textContent = 'جارٍ الترميز...';
+
+  for (let i = 0; i < totalFrames; i++) {
+    const recTime = i / fps;
+    const frameTime = recTime - introDur;
+    const sceneTime = frameTime <= 0 ? 0
+                    : frameTime >= mainDur ? 1
+                    : clamp01(frameTime / mainDur);
+
+    state.t = sceneTime;
+    updateScene(sceneTime);
+
+    const angle = startAngle + recTime * angularSpeed;
+    camera.position.set(
+      Math.cos(angle) * camRadius,
+      camHeight + Math.sin(recTime * 0.15) * 0.35,
+      Math.sin(angle) * camRadius
+    );
+    camera.lookAt(controls.target);
+
+    setCardVisibility(recTime, introDur, mainDur, outroDur);
+
+    renderer.autoClear = false;
+    renderer.clear();
+    renderer.render(scene, camera);
+    renderer.clearDepth();
+    renderer.render(overlayScene, overlayCamera);
+    renderer.autoClear = true;
+
+    const frame = new VideoFrame(renderer.domElement, {
+      timestamp: Math.round(i * (1_000_000 / fps)),
+      duration: Math.round(1_000_000 / fps)
+    });
+    encoder.encode(frame, { keyFrame: i % (fps * 2) === 0 });
+    frame.close();
+
+    if (encoder.encodeQueueSize > 8) {
+      await new Promise(resolve => {
+        const check = () => encoder.encodeQueueSize < 4 ? resolve() : setTimeout(check, 5);
+        check();
+      });
+    }
+
+    if (i % 5 === 0) {
+      const pct = (i / totalFrames) * 100;
+      recProgressFill.style.width = pct + '%';
+      recProgressStatus.textContent = `ترميز ${Math.round(pct)}% — إطار ${i}/${totalFrames}`;
+      await new Promise(r => requestAnimationFrame(r));
+    }
+  }
+
+  recProgressStatus.textContent = 'إنهاء الحزمة...';
+  await encoder.flush();
+  muxer.finalize();
+
+  return new Blob([muxer.target.buffer], { type: 'video/mp4' });
+}
+
+/* ---------- MediaRecorder fallback ---------- */
+async function recordWithMediaRecorder(w, h, fps, totalDur, introDur, mainDur, outroDur, format) {
+  recProgressStatus.textContent = 'بدء MediaRecorder...';
+
+  const stream = renderer.domElement.captureStream(fps);
+
+  const mime = format === 'mp4'
+    ? (MediaRecorder.isTypeSupported('video/mp4;codecs=avc1.42E01E')
+        ? 'video/mp4;codecs=avc1.42E01E'
+        : 'video/mp4')
+    : 'video/webm;codecs=vp9';
+
+  const recorder = new MediaRecorder(stream, {
+    mimeType: mime,
+    videoBitsPerSecond: w >= 1920 ? 8_000_000 : 4_500_000
+  });
+
+  const chunks = [];
+  recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+
+  const done = new Promise(res => recorder.onstop = res);
+  recorder.start(100);
+
+  const camRadius = 10.8;
+  const camHeight = 4.4;
+  const startAngle = Math.PI * 0.28;
+  const angularSpeed = 0.13;
+  const startTs = performance.now();
+
+  await new Promise(resolve => {
+    function tick() {
+      const recTime = (performance.now() - startTs) / 1000;
+      if (recTime >= totalDur) { recorder.stop(); resolve(); return; }
+
+      const frameTime = recTime - introDur;
+      const sceneTime = frameTime <= 0 ? 0
+                      : frameTime >= mainDur ? 1
+                      : clamp01(frameTime / mainDur);
+
+      state.t = sceneTime;
+      updateScene(sceneTime);
+
+      const angle = startAngle + recTime * angularSpeed;
+      camera.position.set(
+        Math.cos(angle) * camRadius,
+        camHeight + Math.sin(recTime * 0.15) * 0.35,
+        Math.sin(angle) * camRadius
+      );
+      camera.lookAt(controls.target);
+
+      setCardVisibility(recTime, introDur, mainDur, outroDur);
+
+      renderer.autoClear = false;
+      renderer.clear();
+      renderer.render(scene, camera);
+      renderer.clearDepth();
+      renderer.render(overlayScene, overlayCamera);
+      renderer.autoClear = true;
+
+      const pct = (recTime / totalDur) * 100;
+      recProgressFill.style.width = pct + '%';
+      recProgressStatus.textContent = `تسجيل مباشر ${Math.round(pct)}%`;
+
+      requestAnimationFrame(tick);
+    }
+    tick();
+  });
+
+  await done;
+  return new Blob(chunks, { type: format === 'mp4' ? 'video/mp4' : 'video/webm' });
+}
+
+/* ---------- تنزيل ---------- */
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+/* ============================================================
+   حلقة الرسم الرئيسية
+   ============================================================ */
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  if (recordingActive) return;
+
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  if (state.playing && !scrubbing) {
+    state.t += (dt * state.speed) / DURATION;
+    if (state.t >= 1) { state.t = 1; state.playing = false; syncPlayBtn(); }
+  }
+
+  updateScene(state.t);
+  updateHUD(state.t);
+  controls.update();
+
+  renderer.autoClear = false;
+  renderer.clear();
+  renderer.render(scene, camera);
+  renderer.clearDepth();
+  renderer.render(overlayScene, overlayCamera);
+  renderer.autoClear = true;
+}
+
+/* ---------- Resize ---------- */
+function onResize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  updateOverlayLayout(w / h);
+}
+window.addEventListener('resize', onResize);
+new ResizeObserver(onResize).observe(stage);
+
+/* ============================================================
+   انطلاق
+   ============================================================ */
+updateOverlayLayout(stage.clientWidth / stage.clientHeight);
+syncPlayBtn();
+updateScene(0);
+updateHUD(0, true);
+animate();
+</script>
+</body>
+</html>
