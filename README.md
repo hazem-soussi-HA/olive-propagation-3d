@@ -83,6 +83,20 @@ python3 -m http.server 8080
 
 A local server is required because the page uses ES modules and CDN imports.
 
+### Secure local server (nginx + HTTPS)
+
+For a TLS-enabled local server with security headers and locked-down routes:
+
+```bash
+sudo ./deploy/local/setup-local-nginx.sh
+```
+
+- **https://localhost:8443/** — the simulation
+- **http://localhost:8080/** — 301 redirect to HTTPS
+
+See [deploy/local/README.md](deploy/local/README.md) for certificate trust,
+port changes, Basic Auth, and operations.
+
 ## Deployment
 
 Every push to `main` triggers `.github/workflows/deploy.yml`, which:
@@ -102,6 +116,7 @@ You can also run the workflow manually from the **Actions** tab.
 │   ├── v1-base-simulation.html   # earlier 3D-only draft
 │   └── v2-recording-source.html  # source export before final fixes
 ├── .github/workflows/deploy.yml  # GitHub Pages CI/CD
+├── deploy/local/                 # nginx HTTPS setup (self-signed)
 ├── LINKEDIN_POST.md              # recording + caption kit
 ├── LICENSE
 └── README.md
