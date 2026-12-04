@@ -40,9 +40,15 @@ for a local server.
 - **Firefox:** *Advanced* → *Accept the Risk and Continue*.
 - **Windows trust store (optional, removes the warning):**
 
+```bash
+# From WSL, copy the certificate to Windows:
+cp /etc/nginx/ssl/olive-propagation/olive.crt \
+   "/mnt/c/Users/HP/Desktop/olive-propagation.crt"
+```
+
 ```powershell
-# Run PowerShell as Administrator, from Windows:
-certutil -addstore -f "ROOT" \\wsl$\Ubuntu\etc\nginx\ssl\olive-propagation\olive.crt
+# Then, in an Administrator PowerShell:
+certutil -addstore -f "ROOT" C:\Users\HP\Desktop\olive-propagation.crt
 ```
 
 > Only trust this certificate on your own machine. Never reuse it in production.
